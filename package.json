@@ -1,0 +1,37 @@
+{
+  "name": "popular-mandate-2019",
+  "version": "1.0.0",
+  "description": "Grand strategy political RPG — January 2019",
+  "author": "Philip Cripe",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "dependencies": {
+    "d3": "^7.9.0",
+    "node-llama-cpp": "^3.0.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  },
+  "devDependencies": {
+    "electron": "^34.5.8",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "com.popularmandate.2019",
+    "productName": "Popular Mandate 2019",
+    "asar": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "data/**/*",
+      "assets/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "zip"
+    }
+  }
+}

@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Popular Mandate 2019</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Custom title bar -->
+<div id="titlebar">
+  <span class="titlebar-title">POPULAR MANDATE 2019</span>
+  <div id="music-bar">
+    <button id="music-prev" title="Previous">⏮</button>
+    <button id="music-playpause" title="Play/Pause">⏸</button>
+    <button id="music-next" title="Next">⏭</button>
+    <span id="music-track">♪ …</span>
+    <input type="range" id="music-vol" min="0" max="100" value="35" title="Volume">
+  </div>
+  <div id="titlebar-stats" class="hidden">
+    <span class="tb-stat">💰 <span id="val-treasury">—</span></span>
+    <span class="tb-stat-sep">·</span>
+    <span class="tb-stat approval-stat">📊 <span id="val-approval">—</span></span>
+    <button id="hud-settings-btn" title="Settings">⚙</button>
+  </div>
+  <div class="titlebar-controls">
+    <button onclick="api.minimize()">─</button>
+    <button onclick="api.maximize()">□</button>
+    <button class="close" onclick="api.close()">✕</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SCREEN: WELCOME / MAIN MENU
+══════════════════════════════════════════════════════ -->
+<div id="screen-welcome" class="screen active">
+  <div id="welcome-bg"></div>
+  <div id="welcome-content">
+    <div id="welcome-title">POPULAR MANDATE</div>
+    <div id="welcome-year">2019</div>
+    <div id="welcome-subtitle">A Grand Strategy Political RPG</div>
+
+    <div id="welcome-menu">
+      <button class="menu-btn" id="btn-new-game">▶ &nbsp;Start New Game</button>
+      <button class="menu-btn" id="btn-continue" disabled>⏵ &nbsp;Continue Saved Game</button>
+      <button class="menu-btn" id="btn-settings-welcome">⚙ &nbsp;Settings</button>
+      <button class="menu-btn danger" id="btn-exit">✕ &nbsp;Exit</button>
+    </div>
+
+    <div id="welcome-ai-status">
+      <span id="ai-status-dot" class="dot-loading"></span>
+      <span id="ai-status-text">Initializing AI...</span>
+    </div>
+
+    <div id="welcome-gc-bar">
+      <span id="welcome-gc-status">Not connected to GameChanger</span>
+      <button id="welcome-gc-btn" class="gc-small-btn">Log In</button>
+    </div>
+
+    <div id="welcome-version">January 2019 · Powered by Qwen 3.5 AI · All events historically accurate</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SCREEN: MAP (Country Selection)
+══════════════════════════════════════════════════════ -->
+<div id="screen-map" class="screen">
+  <div id="map-header">
+    <button id="map-back-btn">← Menu</button>
+    <div id="map-title-row">
+      <div id="map-title">SELECT YOUR NATION</div>
+      <div id="map-subtitle">January 1, 2019 · Scroll to zoom · Click a country to begin</div>
+    </div>
+    <button id="map-settings-btn">⚙</button>
+  </div>
+
+  <div id="map-container">
+    <svg id="world-map"></svg>
+    <div id="map-tooltip"></div>
+  </div>
+
+  <!-- Country confirmation popup -->
+  <div id="country-confirm" class="hidden">
+    <div id="cc-flag"></div>
+    <div id="cc-body">
+      <div id="cc-name"></div>
+      <div id="cc-leader"></div>
+      <div id="cc-ideology"></div>
+      <div id="cc-context"></div>
+      <div id="cc-buttons">
+        <button id="cc-back">← Back to Map</button>
+        <button id="cc-select">Play as this nation →</button>
+      </div>
+    </div>
+  </div>
+  <div id="cc-dim" class="hidden"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SCREEN: CHARACTER SETUP
+══════════════════════════════════════════════════════ -->
+<div id="screen-setup" class="screen">
+  <div id="setup-card">
+    <div id="setup-flag"></div>
+    <h1 id="setup-country-name">Country Name</h1>
+    <p id="setup-country-info"></p>
+
+    <div class="form-group">
+      <label>YOUR NAME</label>
+      <input type="text" id="player-name" placeholder="Enter your name" maxlength="40" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>YOUR TITLE</label>
+      <select id="player-title">
+        <option value="President">President</option>
+        <option value="Prime Minister">Prime Minister</option>
+        <option value="Chancellor">Chancellor</option>
+        <option value="Secretary-General">Secretary-General</option>
+        <option value="Supreme Leader">Supreme Leader</option>
+        <option value="King">King</option>
+        <option value="Queen">Queen</option>
+      </select>
+    </div>
+
+    <div class="setup-buttons">
+      <button id="setup-back-btn" class="btn-secondary">← Back</button>
+      <button id="setup-start-btn" class="btn-primary">Begin →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SCREEN: MAIN GAME
+══════════════════════════════════════════════════════ -->
+<div id="screen-game" class="screen">
+
+  <!-- Top HUD bar -->
+  <div id="hud-bar">
+    <div id="hud-left">
+      <div id="hud-country"></div>
+      <div id="hud-leader"></div>
+    </div>
+    <div id="hud-center">
+      <div id="clock-date"></div>
+      <div id="clock-controls">
+        <button id="btn-pause" title="Pause/Resume">⏸</button>
+        <button class="speed-btn active" data-speed="1">1×</button>
+        <button class="speed-btn" data-speed="2">2×</button>
+        <button class="speed-btn" data-speed="4">4×</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main content area -->
+  <div id="game-body">
+
+    <!-- Left sidebar — Advisors -->
+    <div id="advisor-panel">
+      <div class="panel-title">ADVISORS</div>
+      <div id="advisor-list">
+        <button class="advisor-btn" data-advisor="policies">📋 Policies</button>
+        <button class="advisor-btn" data-advisor="parliament">🏛 Parliament</button>
+        <button class="advisor-btn" data-advisor="military">⚔️ Military</button>
+        <button class="advisor-btn" data-advisor="science">🔬 Science</button>
+        <button class="advisor-btn" data-advisor="culture">🎭 Culture</button>
+        <button class="advisor-btn" data-advisor="economics">💰 Economics</button>
+        <button class="advisor-btn" data-advisor="diplomacy">🌐 Diplomacy</button>
+      </div>
+
+      <div class="panel-title" style="margin-top:20px">WORLD</div>
+      <button class="advisor-btn" id="btn-open-worldmap">🗺 World Diplomacy</button>
+    </div>
+
+    <!-- Center — Chat window -->
+    <div id="chat-panel">
+      <div id="chat-header">
+        <div id="chat-character-icon"></div>
+        <div id="chat-character-name">Select an advisor or open the world map</div>
+      </div>
+
+      <div id="chat-messages"></div>
+
+      <div id="chat-input-area">
+        <textarea id="chat-input" placeholder="Type your message..." rows="3" disabled></textarea>
+        <button id="chat-send" disabled>SEND</button>
+      </div>
+    </div>
+
+    <!-- Right sidebar — Events -->
+    <div id="events-panel">
+      <div class="panel-title">NEWS &amp; EVENTS</div>
+      <div id="events-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     WORLD MAP OVERLAY (Diplomacy)
+══════════════════════════════════════════════════════ -->
+<div id="world-map-overlay" class="hidden">
+  <div id="wmo-header">
+    <span>WORLD DIPLOMACY — Click a country to open a diplomatic channel</span>
+    <button id="wmo-close">✕ Close</button>
+  </div>
+  <div id="wmo-map-container">
+    <svg id="world-map-diplomacy"></svg>
+    <div id="wmo-tooltip"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     SETTINGS OVERLAY
+══════════════════════════════════════════════════════ -->
+<div id="settings-overlay" class="hidden">
+  <div id="settings-panel">
+    <div id="settings-title">SETTINGS</div>
+
+    <div class="settings-group">
+      <label>MUSIC VOLUME</label>
+      <div class="slider-row">
+        <input type="range" id="vol-music" min="0" max="100" value="35">
+        <span id="vol-music-val">35%</span>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <label>AI LANGUAGE</label>
+      <select id="lang-select">
+        <option value="English">English</option>
+        <option value="French">Français</option>
+        <option value="Spanish">Español</option>
+        <option value="Russian">Русский</option>
+        <option value="Chinese">中文 (Mandarin)</option>
+        <option value="Hindi">हिन्दी</option>
+        <option value="Arabic">العربية</option>
+        <option value="German">Deutsch</option>
+        <option value="Portuguese">Português</option>
+        <option value="Japanese">日本語</option>
+        <option value="Korean">한국어</option>
+        <option value="Turkish">Türkçe</option>
+        <option value="Ukrainian">Українська</option>
+        <option value="Polish">Polski</option>
+      </select>
+      <div class="settings-note">AI advisors and leaders will respond in the selected language.</div>
+    </div>
+
+    <div class="settings-group">
+      <label>AI CONTEXT SIZE</label>
+      <select id="ctx-select">
+        <option value="512" selected>512 tokens (low RAM)</option>
+        <option value="1024">1024 tokens (medium)</option>
+        <option value="2048">2048 tokens (high RAM)</option>
+        <option value="4096">4096 tokens (very high RAM)</option>
+      </select>
+      <div class="settings-note">Restart required to apply. Lower = less RAM needed.</div>
+    </div>
+
+    <div class="settings-group">
+      <label>GAMECHANGER ACCOUNT</label>
+
+      <!-- Connected state -->
+      <div id="gc-connected" hidden>
+        <div id="gc-status" class="gc-status-connected">✓ Connected</div>
+        <div id="gc-email" style="font-size:0.78rem;color:#888;margin-bottom:8px;"></div>
+        <button id="gc-signout-btn" class="btn-secondary">Sign Out</button>
+      </div>
+
+      <!-- Login form (shown when not connected) -->
+      <div id="gc-login-form">
+        <div style="font-size:0.8rem;color:#888;margin-bottom:10px;">
+          Log in with your GameChanger account to unlock purchased content.
+        </div>
+        <input id="gc-email-input" type="email" placeholder="Email" autocomplete="email"
+          style="width:100%;margin-bottom:6px;" class="settings-input"/>
+        <input id="gc-pass-input" type="password" placeholder="Password" autocomplete="current-password"
+          style="width:100%;margin-bottom:8px;" class="settings-input"/>
+        <div id="gc-login-error" style="font-size:0.78rem;color:#c05050;margin-bottom:6px;display:none;"></div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="gc-login-btn" class="btn-primary" style="flex:1;">Log In</button>
+          <button id="gc-signup-btn" class="btn-secondary" style="font-size:0.78rem;">
+            Sign Up on GameChanger
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-buttons">
+      <button id="settings-close" class="btn-primary">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     EVENT POPUP (CK3-style pause)
+══════════════════════════════════════════════════════ -->
+<div id="event-popup" class="hidden">
+  <div id="event-popup-inner">
+    <div id="event-popup-title">Event</div>
+    <div id="event-popup-body"></div>
+    <div id="event-popup-choices"></div>
+  </div>
+</div>
+
+<div id="overlay-dim" class="hidden"></div>
+
+<!-- ══════════════════════════════════════════════════════
+     GAME OVER SCREEN
+══════════════════════════════════════════════════════ -->
+<div id="game-over-overlay" class="hidden">
+  <div id="game-over-panel">
+    <div id="game-over-icon">☢</div>
+    <div id="game-over-title">GAME OVER</div>
+    <div id="game-over-reason"></div>
+    <div id="game-over-detail"></div>
+    <div id="game-over-buttons">
+      <button id="game-over-new" class="btn-primary">New Game</button>
+      <button id="game-over-exit" class="btn-secondary">Exit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="js/vendor/d3.min.js"></script>
+<script src="js/vendor/topojson-client.min.js"></script>
+<script src="js/renderer.js"></script>
+</body>
+</html>

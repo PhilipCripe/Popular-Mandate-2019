@@ -1,0 +1,7 @@
+node_modules/
+dist/
+model/
+*.gguf
+gc_auth.json
+gc_entitlements.json
+save.json
