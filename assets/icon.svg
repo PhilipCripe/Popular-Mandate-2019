@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#1a2a5e"/>
+      <stop offset="100%" stop-color="#050510"/>
+    </radialGradient>
+    <radialGradient id="globeGrad" cx="38%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#2a4a9e"/>
+      <stop offset="60%" stop-color="#0d1f6e"/>
+      <stop offset="100%" stop-color="#060d30"/>
+    </radialGradient>
+    <radialGradient id="shineGrad" cx="38%" cy="32%" r="45%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
+      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+    </radialGradient>
+    <clipPath id="globeClip">
+      <circle cx="122" cy="118" r="82"/>
+    </clipPath>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="rgba(0,0,0,0.6)"/>
+    </filter>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect width="256" height="256" rx="44" ry="44" fill="url(#bgGrad)"/>
+
+  <!-- Globe body -->
+  <circle cx="122" cy="118" r="82" fill="url(#globeGrad)" filter="url(#shadow)"/>
+
+  <!-- Latitude lines -->
+  <g clip-path="url(#globeClip)" fill="none" stroke="rgba(100,140,255,0.25)" stroke-width="1">
+    <ellipse cx="122" cy="118" rx="82" ry="20"/>
+    <ellipse cx="122" cy="118" rx="82" ry="42"/>
+    <ellipse cx="122" cy="118" rx="82" ry="65"/>
+    <ellipse cx="122" cy="84" rx="72" ry="18"/>
+    <ellipse cx="122" cy="152" rx="72" ry="18"/>
+  </g>
+
+  <!-- Longitude lines -->
+  <g clip-path="url(#globeClip)" fill="none" stroke="rgba(100,140,255,0.25)" stroke-width="1">
+    <line x1="122" y1="36" x2="122" y2="200"/>
+    <ellipse cx="122" cy="118" rx="30" ry="82"/>
+    <ellipse cx="122" cy="118" rx="58" ry="82"/>
+    <ellipse cx="122" cy="118" rx="78" ry="82"/>
+  </g>
+
+  <!-- Continents (simplified land masses) -->
+  <g clip-path="url(#globeClip)" fill="rgba(200,168,75,0.75)" stroke="rgba(200,168,75,0.4)" stroke-width="0.5">
+    <!-- North America rough shape -->
+    <path d="M58,82 L72,74 L90,72 L100,80 L98,96 L88,108 L78,112 L64,106 L54,96 Z"/>
+    <!-- South America -->
+    <path d="M82,118 L94,114 L102,122 L104,140 L98,158 L88,166 L78,156 L74,138 L76,124 Z"/>
+    <!-- Europe/Africa -->
+    <path d="M130,72 L148,68 L158,76 L162,92 L156,104 L146,108 L136,104 L128,90 L126,78 Z"/>
+    <path d="M136,116 L152,112 L162,122 L164,142 L158,162 L148,172 L136,168 L128,152 L126,132 Z"/>
+    <!-- Asia rough -->
+    <path d="M164,74 L186,70 L196,80 L194,96 L180,106 L166,108 L156,100 L158,84 Z"/>
+    <!-- Australia -->
+    <path d="M172,140 L186,136 L192,144 L190,158 L178,162 L168,156 L166,144 Z"/>
+  </g>
+
+  <!-- Globe shine overlay -->
+  <circle cx="122" cy="118" r="82" fill="url(#shineGrad)"/>
+
+  <!-- Globe rim highlight -->
+  <circle cx="122" cy="118" r="82" fill="none" stroke="rgba(150,180,255,0.35)" stroke-width="1.5"/>
+
+  <!-- Ballot box / vote box at bottom-right -->
+  <g filter="url(#shadow)">
+    <!-- Box body -->
+    <rect x="154" y="162" width="68" height="52" rx="6" ry="6" fill="#c8a84b" stroke="#e0c060" stroke-width="1.5"/>
+    <!-- Box slot -->
+    <rect x="172" y="162" width="32" height="7" rx="3" fill="#050510"/>
+    <!-- Ballot being inserted (white slip) -->
+    <rect x="180" y="148" width="16" height="22" rx="2" fill="white" stroke="#ddd" stroke-width="0.5"/>
+    <!-- Check mark on ballot -->
+    <polyline points="184,158 188,163 196,154" fill="none" stroke="#1a2a5e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Decorative lines on box -->
+    <line x1="164" y1="182" x2="212" y2="182" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
+    <line x1="164" y1="192" x2="212" y2="192" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>
+  </g>
+
+  <!-- Gold accent ring around globe -->
+  <circle cx="122" cy="118" r="86" fill="none" stroke="rgba(200,168,75,0.4)" stroke-width="2"/>
+
+  <!-- App name text -->
+  <text x="128" y="222" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="700"
+        fill="#c8a84b" text-anchor="middle" letter-spacing="2">POPULAR MANDATE</text>
+  <text x="128" y="238" font-family="'Segoe UI', Arial, sans-serif" font-size="10" font-weight="300"
+        fill="rgba(200,168,75,0.55)" text-anchor="middle" letter-spacing="5">2019</text>
+</svg>

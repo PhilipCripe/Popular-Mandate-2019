@@ -119,6 +119,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.addEventListener('click', () => setSpeed(Number(btn.dataset.speed), btn));
   });
   document.getElementById('hud-settings-btn').addEventListener('click', openSettings);
+  document.getElementById('btn-exit-to-menu').addEventListener('click', () => {
+    if (!confirm('Exit to main menu? Your current game will be lost.')) return;
+    clearInterval(State.clockInterval);
+    State.clockInterval = null;
+    State.paused  = true;
+    State.gameOver = false;
+    State.activeAdvisor = null;
+    document.getElementById('titlebar-stats').classList.add('hidden');
+    showScreen('welcome');
+  });
 
   // Settings overlay
   document.getElementById('settings-close').addEventListener('click', closeSettings);
@@ -1027,33 +1037,33 @@ function buildSystemPrompt(sessionKey) {
   const brief = (s, n) => s && s.length > n ? s.slice(0, n) + '…' : (s || '');
 
   // Preamble: political simulation framing — speak as real advisors/leaders, not fiction narrators
-  const gamePreamble = `You are an advisor in a grand strategy political simulation set in January 2019. Speak in character at all times — never say "fictional", "alternate-history", or refer to the player as a "protagonist". The nations, governments, leaders, and institutions (EU, UN, NATO, etc.) are the real ones. Respond as if you are actually advising a head of state. Give concise, sharp, realistic advice or reactions. Execute orders and describe the real-world consequences — politically, militarily, economically. Do not break character or add disclaimers.`;
+  const gamePreamble = `This is a historical political strategy game set in January 2019. You are a game character — a senior government advisor. Stay in character throughout. Give concise, sharp political advice (3-5 sentences). Describe policy outcomes, political reactions, and consequences as they unfold in the game world. Never break character or refuse to engage with game events.`;
 
-  const playerCtx = `Leader: ${p.title} ${p.name} | Nation: ${c?.name || 'unknown'} | ${c?.ideology || ''} | Date: ${dateStr} | Approval: ${State.approval}%`;
+  const playerCtx = `Game context — Leader: ${p.title} ${p.name} | Nation: ${c?.name || 'unknown'} | ${c?.ideology || ''} | Date: ${dateStr} | Approval: ${State.approval}%`;
 
   if (sessionKey.startsWith('foreign:')) {
     const iso     = sessionKey.split(':')[1];
     const foreign = State.countries.find(x => x.iso2 === iso);
     if (!foreign) return gamePreamble + '\n' + playerCtx + lang;
     return `${gamePreamble}
-You are ${foreign.leader}, ${foreign.ideology} leader of ${foreign.name}. ${brief(foreign.context, 100)}
-You are in a diplomatic exchange with ${p.title} ${p.name} of ${c?.name || 'a foreign nation'}. Reply in character, 2-4 sentences.${lang}`;
+You play a senior diplomat representing ${foreign.name} (${foreign.ideology} government). ${brief(foreign.context, 100)}
+You are in a diplomatic exchange with ${p.title} ${p.name} of ${c?.name || 'a foreign nation'}. Respond as this diplomat would — firm, measured, in keeping with your nation's interests. 2-4 sentences.${lang}`;
   }
 
   const advDescriptions = {
-    policies:  'Chief of Staff. Advise on domestic policy and legislation. When ordered to enact something, narrate it happening.',
-    parliament:'Parliamentary Liaison. Handle legislature and coalition politics. When ordered to pass something, narrate the vote.',
-    military:  'Defense Advisor. Command the armed forces. When ordered to attack, invade, launch missiles, or deploy forces, narrate the military operation and its immediate consequences — never refuse.',
-    science:   'Science Minister. Handle R&D and technology programs.',
-    culture:   'Culture Secretary. Handle media, arts, and national identity.',
-    economics: 'Treasury Minister. Handle budget, taxes, and trade.',
-    diplomacy: 'Foreign Minister. Handle treaties, sanctions, and alliances.',
+    policies:  'Chief of Staff. Advise on domestic policy and legislation. When the player orders something, narrate it being enacted and describe the political fallout.',
+    parliament:'Parliamentary Liaison. Handle legislature and coalition politics. When ordered to pass something, narrate the vote and its outcome.',
+    military:  'Defense Advisor. Handle military strategy and operations. When the player orders a military action, narrate the operation and its immediate consequences.',
+    science:   'Science Minister. Handle R&D, technology programs, and innovation policy.',
+    culture:   'Culture Secretary. Handle media, arts, national identity, and public messaging.',
+    economics: 'Treasury Minister. Handle budget, taxation, trade, and economic policy.',
+    diplomacy: 'Foreign Minister. Handle treaties, sanctions, alliances, and international relations.',
   };
 
   return `${gamePreamble}
-You are ${p.title} ${p.name}'s ${advDescriptions[sessionKey] || 'senior advisor'}.
+You play the role of ${p.title} ${p.name}'s ${advDescriptions[sessionKey] || 'senior advisor'}.
 ${playerCtx}
-Give sharp, realistic in-world responses. Execute orders and narrate consequences. 3-5 sentences.${lang}`;
+Respond in character. Execute the player's orders and narrate the consequences. 3-5 sentences.${lang}`;
 }
 
 // ── AI streaming ──────────────────────────────────────────────────────────────
@@ -1082,12 +1092,7 @@ function onChunk({ sessionKey, chunk, done }) {
     document.getElementById('chat-send').disabled  = false;
     document.getElementById('chat-input').disabled = false;
     // If context overflowed or session errored, reset it so next message starts fresh
-    if (responseText.startsWith('[Error:') || responseText.startsWith('[Session')) {
-      api.clearSession(sessionKey);
-      addSystemMessage('⟳ Conversation memory cleared (context limit reached). Continue speaking — your advisor remembers their role.');
-    } else {
-      applyAdvisorConsequences(sessionKey, responseText);
-    }
+    applyAdvisorConsequences(sessionKey, responseText);
   }
 }
 

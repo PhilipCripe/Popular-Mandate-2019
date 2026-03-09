@@ -95,6 +95,7 @@ function createWindow() {
     minHeight: 720,
     backgroundColor: '#0a0a14',
     frame: false,
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -172,6 +173,7 @@ function findModelPath() {
   const candidates = [
     path.join(process.resourcesPath || '', 'model', 'model.gguf'),
     path.join(app.getAppPath(), 'model', 'model.gguf'),
+    'C:\\Users\\cripe\\AppData\\Local\\llama.cpp\\Llama-3.2-3B-Instruct-Q4_K_M.gguf',
     'C:\\Users\\cripe\\AppData\\Local\\llama.cpp\\unsloth_Qwen3.5-4B-GGUF_Qwen3.5-4B-Q4_K_M.gguf',
   ];
   for (const p of candidates) {
@@ -231,27 +233,27 @@ async function getOrCreateSession(sessionKey, systemPrompt) {
   }
   if (!llamaModel || !llamaModule) return null;
 
-  // Try to create a new context; if RAM is exhausted, evict the oldest session and retry
-  for (let attempt = 0; attempt <= 3; attempt++) {
-    try {
-      const context = await llamaModel.createContext({ contextSize: 2048 });
-      const session = new llamaModule.LlamaChatSession({
-        contextSequence: await context.getSequence(),
-        systemPrompt,
-      });
-      sessions[sessionKey] = { session, context, lastUsed: Date.now() };
-      return session;
-    } catch (err) {
-      const keys = Object.keys(sessions);
-      if (keys.length === 0) {
-        console.error('Session create error (no sessions to evict):', err.message);
-        return null;
+  // Try progressively smaller context sizes, evicting old sessions if needed
+  const sizes = [512, 256, 128];
+  for (const contextSize of sizes) {
+    for (let evict = 0; evict <= Math.max(Object.keys(sessions).length, 1); evict++) {
+      try {
+        const context = await llamaModel.createContext({ contextSize });
+        const session = new llamaModule.LlamaChatSession({
+          contextSequence: await context.getSequence(),
+          systemPrompt,
+        });
+        sessions[sessionKey] = { session, context, lastUsed: Date.now() };
+        console.log(`Session created with contextSize=${contextSize}`);
+        return session;
+      } catch (err) {
+        const keys = Object.keys(sessions);
+        if (keys.length === 0) break; // nothing to evict, try smaller size
+        const oldest = keys.sort((a, b) => sessions[a].lastUsed - sessions[b].lastUsed)[0];
+        console.warn(`Evicting session ${oldest} (contextSize=${contextSize} failed: ${err.message})`);
+        sessions[oldest]?.context?.dispose?.();
+        delete sessions[oldest];
       }
-      // Dispose the least-recently-used session to free RAM
-      const oldest = keys.sort((a, b) => sessions[a].lastUsed - sessions[b].lastUsed)[0];
-      console.warn(`Evicting session ${oldest} to free RAM`);
-      sessions[oldest]?.context?.dispose?.();
-      delete sessions[oldest];
     }
   }
   return null;
@@ -280,7 +282,7 @@ ipcMain.handle('sign-out', async () => { clearToken(); return true; });
 // In-game login — POST credentials to GameChanger, store token on success
 ipcMain.handle('gc-login', async (_event, { email, password }) => {
   try {
-    const res = await fetch(`${GC_API.replace('/v1', '')}/api/auth/login`, {
+    const res = await fetch(`${GC_ORIGIN}/api/auth/login`, {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify({ email, password }),
@@ -299,42 +301,52 @@ ipcMain.handle('gc-login', async (_event, { email, password }) => {
 ipcMain.on('init-ai', (event) => { initAI(event); });
 
 ipcMain.on('chat', async (event, { sessionKey, systemPrompt, message }) => {
-  try {
-    if (!llamaModule) {
-      event.sender.send('chat-chunk', { sessionKey, chunk: '[AI not ready — check status bar]', done: true });
-      return;
-    }
-    let session = await getOrCreateSession(sessionKey, systemPrompt);
-    if (!session) {
-      event.sender.send('chat-chunk', { sessionKey, chunk: '[Session error]', done: true });
-      return;
-    }
+  if (!llamaModule) {
+    event.sender.send('chat-chunk', { sessionKey, chunk: '[AI not ready — check status bar]', done: true });
+    return;
+  }
+
+  // Helper: attempt one prompt, returns true on success
+  async function tryPrompt(sess) {
+    await sess.prompt(message, {
+      maxTokens: 220,
+      onTextChunk(chunk) {
+        event.sender.send('chat-chunk', { sessionKey, chunk, done: false });
+      },
+    });
+  }
+
+  // Up to 2 attempts: first with existing/new session, second with a fresh one
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      await session.prompt(message, {
-        maxTokens: 220,
-        onTextChunk(chunk) {
-          event.sender.send('chat-chunk', { sessionKey, chunk, done: false });
-        },
-      });
-    } catch (promptErr) {
-      // Context likely overflowed — dispose and retry with a fresh session
-      console.warn('Prompt error (context overflow?), resetting session:', promptErr.message);
+      const session = await getOrCreateSession(sessionKey, systemPrompt);
+      if (!session) {
+        // Model loaded but can't allocate context — try smaller size on second attempt
+        if (attempt === 0) {
+          sessions[sessionKey]?.context?.dispose?.();
+          delete sessions[sessionKey];
+          continue;
+        }
+        event.sender.send('chat-chunk', { sessionKey, chunk: 'AI context unavailable — try restarting the game.', done: true });
+        return;
+      }
+      await tryPrompt(session);
+      event.sender.send('chat-chunk', { sessionKey, chunk: '', done: true });
+      return;
+    } catch (err) {
+      console.warn(`Chat attempt ${attempt + 1} failed:`, err.message);
+      // Silently reset session and retry
       sessions[sessionKey]?.context?.dispose?.();
       delete sessions[sessionKey];
-      session = await getOrCreateSession(sessionKey, systemPrompt);
-      if (!session) throw promptErr;
-      await session.prompt(message, {
-        maxTokens: 220,
-        onTextChunk(chunk) {
-          event.sender.send('chat-chunk', { sessionKey, chunk, done: false });
-        },
-      });
     }
-    event.sender.send('chat-chunk', { sessionKey, chunk: '', done: true });
-  } catch (err) {
-    console.error('Chat error:', err);
-    event.sender.send('chat-chunk', { sessionKey, chunk: `[Error: ${err.message}]`, done: true });
   }
+
+  // Both attempts failed — respond gracefully without showing a technical error
+  event.sender.send('chat-chunk', {
+    sessionKey,
+    chunk: 'I need a moment to collect my thoughts. Please try again.',
+    done: true,
+  });
 });
 
 ipcMain.on('clear-session', (event, { sessionKey }) => {
